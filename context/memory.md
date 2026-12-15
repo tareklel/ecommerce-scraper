@@ -1,6 +1,6 @@
 # Memory
 
-## Summary (entries 2026-02-24 to 2026-11-14)
+## Summary (entries 2026-02-24 to 2026-11-15)
 
 Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace repo
 (`tareklel/price-comparison-workspace`), and this file's git history.
@@ -17,12 +17,16 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 - CI/CD: GitHub Actions runs pytest, then builds the crawler image and pushes `sha-<7>` and `latest` (auto-deploy). `promote-crawler-image.yml` is for rollback, and `legacy-20260803` is a rollback tag. The laptop can't build images (company HTTPS inspection). Tests that need gitignored saved pages skip in CI. The crawl flow plan is in `tickets/cicd_pipeline.md` ("▶ Next steps") and `docs/cicd_architecture.md`. Schedule decided: daily for 7 days, then about weekly.
 - dbt runs in AWS (scraper-pipeline ECS task, 2026-11-09) and on the laptop behind one shared S3 lock, renewed while dbt runs; the same wrapper refreshes the dev API cache whenever gold builds (the EventBridge rule stays off). The website API hides products without images.
 - Crawl flow (built 2026-11-10/11, `infra/terraform/orchestration.tf`): Step Functions `ecommerce-scraper-crawl-flow-dev` with helper Lambda `ecommerce-scraper-crawl-flow-helper` (start check, registry reader writing `--urls-source` CSVs, verification wait, gate, summary). Order: registry seed + tests → parallel crawls (`CRAWL_RUN_ID`) → dbt run → image pipeline → quality checker → dbt test → `Run_refresh_cache` only after dbt test passes, so a failing test keeps the last good cache. `make crawl-flow` (`CRAWL_LIMIT`), edge cases in `docs/cicd_architecture.md`. Level Shoes skips gift-with-product items; `--limit` caps listing pages per seed URL (Ounass ignores it).
-- Cettire (researched and built from 2026-11-14; `tickets/cettire_crawl.md`, `notes/2026-11-14-cettire-research.md`): pages sit behind DataDome (direct requests 403). Listings come from `search.cettire.com` called directly with the page-config `x-api-key` (now kept in Parameter Store, `docs/cettire_search_key.md`), one call of up to 1,000 per brand group; it returns `title` and `title_ar`, SAR prices, stock, colour, size and 3-4 images, so AR and EN rows come from search. Product pages (Zyte plain HTML) add only the full gallery and English copy; stock and sizes are never taken from them. Allowlist: 64 brands Level Shoes carries, a name-matched first pass (a reviewed brand mapping is still needed). Refused product pages are given up at once (`access_no_defer`). Cost estimate $1-3 a month. An affiliate programme exists (Partnerize); no feed confirmed.
+- Cettire (researched and built from 2026-11-14; `tickets/cettire_crawl.md`, `notes/2026-11-14-cettire-research.md`): pages sit behind DataDome (direct requests 403). Listings come from `search.cettire.com` called directly with the page-config `x-api-key` (now kept in Parameter Store, `docs/cettire_search_key.md`), one call of up to 1,000 per brand group; it returns `title` and `title_ar`, SAR prices, stock, colour, size and 3-4 images, so AR and EN rows come from search. Product pages (Zyte plain HTML) add only the full gallery and English copy; stock and sizes are never taken from them. Allowlist: 64 brands Level Shoes carries, a name-matched first pass (a reviewed brand mapping is still needed). Refused product pages are given up at once (`access_no_defer`). Cost estimate $1-3 a month. An affiliate programme exists (Partnerize); no feed confirmed. Registry rows are English only, one per listing (user, 2026-11-15); the spider still writes EN and AR rows from each URL.
 - Terraform state: both repos in this repo's versioned S3 state bucket (scraper-pipeline under its own key), S3 lock files (`use_lockfile`), Terraform 1.10+ required.
 - Secrets: one Secrets Manager secret `ecommerce-scraper/env` with Make helpers. Never put values in `.env` or Terraform.
 - Run plumbing (2026-11-13): EventBridge Scheduler starts the flow at 02:00 Asia/Dubai (`aws_scheduler_schedule.crawl_flow`, `make schedule-status|on|off`); a summary email goes to SNS `ecommerce-scraper-crawl-flow-runs` after every run (address only in gitignored `infra/terraform/local.auto.tfvars`); `make crawl-flow STOP_AFTER=crawls` for crawls-only tests; `make crawl-flow` refuses when the dbt image lacks the newest registry CSV (`scripts/check_crawl_registry.py`, `SKIP_REGISTRY_CHECK=1`); crawls that raise and write nothing fail as `crash` with `first_error` in the manifest.
 
 ## Log (last 10 entry days, newest first)
+
+## 2026-12-15 - Daily schedule restarted for a week after a 3-week gap
+- No run since 2026-11-25 (the 11-24 regroup didn't happen), so dev products were ~3 weeks stale. User: daily again this week to watch the first runs after the gap. `crawl_schedule_end_date` 2026-12-22T20:00Z: 7 runs, 12-16 to 12-22 at 02:00 Dubai. What to watch is in `tickets/cicd_pipeline.md` step 6.
+- Memory: 2026-11-15 moved to the workspace archive; its lasting Cettire fact (English-only registry rows) is in the summary.
 
 ## 2026-11-27 - Cettire: Zyte gets through with a mobile device (user test)
 - User's Zyte request with `device: "mobile"`, `geolocation: "AU"`, `followRedirect: true` returned a product page that the crawler's requests got 520 on. Recorded in `tickets/cettire_crawl.md` and the key doc's open items, with what is still untested (no AU, page contents, listings, volume). No code change; product pages stay off.
@@ -111,33 +115,3 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 ## 2026-11-16 - Crawl-flow helper redeployed with Cettire
 - Targeted Terraform apply of `aws_lambda_function.crawl_flow_helper` from main `4128583` (user-approved): 0 added, 1 changed, 0 destroyed; the deployed handler lists `cettire` in `SITES`. Run from the cloud session with a downloaded Terraform 1.17.2 and the locked providers from releases.hashicorp.com (the provider registry is blocked there). Cettire registry rows are still inactive.
 - Not built yet: efficient mode for Cettire product pages. Note for it: search-only rows carry 3-4 `image_urls`, which would replace a 4-6 image product-page gallery downstream (the dim keeps only null galleries), so known products need null `image_urls` (or the full gallery) in efficient mode; `text` null is already retained downstream.
-
-## 2026-11-15 - Cettire product pages off by default
-- User decision: the next Cettire crawl takes every allowlisted product (~7,800) but no product pages. New setting `CETTIRE_FETCH_PRODUCT_PAGES` (env var, default false): rows come from the search service only, so no Zyte product-page requests, no `text`, 3-4 images per product. Turn on only with the efficient crawl (pages for new products only). 2 new tests; 594 pass.
-
-## 2026-11-15 - Cettire joins the crawl flow (code), registry English only
-- User decision: Cettire registry rows are English only, one per listing; no stand-in Arabic row. The spider still writes EN and AR rows from each URL; Arabic quality is downstream's job, and a future switch could turn AR rows off.
-- `cettire` added to the crawl flow helper's `SITES` (urls_source); test and `docs/cicd_architecture.md` updated (42 helper tests pass). **Needs a targeted Terraform apply of the helper Lambda before any active Cettire registry row**, else the flow fails for every site.
-
-## 2026-11-15 - Cettire spider merged to main; image built
-- PR #1 merged by the user. The `Crawler image` workflow on main passed (tests, including the Zyte-dependent ones that could not run in the cloud container, then image build). The crawler image now contains the `cettire` spider; the crawl flow still won't crawl it until scraper-pipeline's registry has Cettire rows and `lambda/crawl_flow_helper/handler.py` has a `cettire` site entry.
-- Downstream (scraper-pipeline): ticket, seeds and silver models on main; dev `bronze_cettire_raw` holds the 40-product test partition; shared-model wiring is on branch `claude/cettire-onboarding-shared` (checked read-only against dev, not merged; merging puts the test products into dev gold).
-
-## 2026-11-15 - Cettire silver models proven in dev on the live-test rows
-- With the user's go-ahead ("all three"): the `live3` test output (40 products) was attached as a partition of `price_comparison_dev.bronze_cettire_raw` from `probes/dev/cettire/bronze_sample/`, the changed seeds were loaded and the four Cettire silver models and their tests were run through scraper-pipeline's dev lock; all passed, no unmapped brand/category/gender. The crawler's output shape is therefore confirmed readable downstream, including the numeric `price_discount` and the null `was_price` at full price.
-- Dev silver holds 40 Cettire test products; nothing in gold. Details in scraper-pipeline's `ticket/onboard-cettire.md` (branch `claude/cettire-onboarding-dev-table`, not yet merged).
-
-## 2026-11-15 - Cettire downstream: seeds and silver models merged; dev bronze table created
-- In `tareklel/scraper-pipeline-pc`, the user merged the ticket (PR #1) and the seeds + four Cettire silver models (PR #2) into `main`. The models read `bronze_cettire_raw`, and the crawl flow runs a full `dbt run`, so this session created `price_comparison_dev.bronze_cettire_raw` (empty) with the user's AWS sign-in and checked the four models' SQL read-only against dev (valid, 0 rows).
-- Still open downstream: `dbt seed` in dev, the prod table, the shared models that list sites, registry rows (last), and in this repo a `cettire` entry in `lambda/crawl_flow_helper/handler.py`'s site table plus bronze partition registration for the new table.
-- This repo's PR #1 (the spider) is still open.
-
-## 2026-11-15 - Cettire downstream onboarding started: seeds
-- In `tareklel/scraper-pipeline-pc`, branch `claude/cettire-onboarding-seeds` (stacked on the ticket branch, no PR yet): Cettire rows in the site, slug (`ct`), brand (64), category (4) and gender seeds. CSV only; not loaded with `dbt seed`, no model reads them. Next there: the per-site silver models copied from Level Shoes, then the shared models that list sites.
-- This session is subscribed to ecommerce-scraper PR #1 and scraper-pipeline-pc PR #1.
-
-## 2026-11-15 - Cettire pull requests opened
-- ecommerce-scraper PR #1 (spider, research, ticket) and scraper-pipeline-pc PR #1 (onboarding ticket), both to `main`, not merged. Merging the crawler PR builds a new image; it does not start crawling Cettire because the registry has no Cettire rows.
-
-## 2026-11-15 - Cettire ticket tidied; open items recorded
-- `tickets/cettire_crawl.md` cut from about 650 to about 290 lines: decisions rewritten to the current set, the five probe write-ups and the original phase-0 checklist / build plan replaced by a short research summary pointing to `notes/2026-11-14-cettire-research.md`, new "Other open items" (pull requests, tote bags by brand, affiliate application, terms of use unread, Arabic descriptions, probe data in the dev bucket, AWS role for agent sessions), "Done when" and "Open questions" rewritten. The research note gains section 11a on the live test runs. No finding was dropped: all are in the note.

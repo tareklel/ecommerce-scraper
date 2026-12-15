@@ -188,5 +188,5 @@ variable "crawl_schedule_timezone" {
 variable "crawl_schedule_end_date" {
   description = "UTC time after which the schedule stops starting runs (RFC 3339), so a daily schedule can't run on unwatched. Empty = no end."
   type        = string
-  default     = "2026-11-25T20:00:00Z" # midnight Dubai after the 12th daily run: the 7-day trial (2026-11-14 to 2026-11-20) extended by 3 runs (user, 2026-11-20), then 2 more, 11-24 and 11-25 (user, 2026-11-23)
+  default     = "2026-12-22T20:00:00Z" # midnight Dubai after the 2026-12-22 run. First trial: 12 daily runs 2026-11-14 to 2026-11-25, then no runs until 2026-12-15. Restarted daily for a week, 2026-12-16 to 2026-12-22, to watch the first runs after a 3-week gap (user, 2026-12-15)
 }

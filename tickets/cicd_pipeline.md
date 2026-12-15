@@ -315,6 +315,15 @@ price-comparison-web have no `.github/workflows`.
     **Next:** regroup with the user on Tuesday 2026-11-24: review the 10 runs,
     then decide weekly or daily (check the sold-out cutoff first) and clear or
     move `crawl_schedule_end_date`. The prod data migration waits for this.
+    **Restarted 2026-12-15 (user):** the regroup didn't happen and no run
+    started after 2026-11-26 00:00 Dubai, so dev data was about 3 weeks stale.
+    Daily again for a week: 7 runs, 2026-12-16 to 2026-12-22 at 02:00 Dubai
+    (`crawl_schedule_end_date` 2026-12-22T20:00Z, ends 2026-12-23 00:00 Dubai).
+    What to watch: the first run after the gap (Ounass startup warnings G8
+    gold age and stale-crawl, so a larger Phase 2; products that dropped out of
+    gold under the 14-day unseen rule coming back; Cettire search key still
+    accepted; counts and Zyte cost in the email), then whether the runs after
+    it settle back to the 11-25 levels. Then decide weekly or daily.
   - Crawls-only test run measured 2026-11-13 (`b3453a08-…`): about 9 minutes
     from start to email.
   - Config lives in this repo's Terraform: a new
