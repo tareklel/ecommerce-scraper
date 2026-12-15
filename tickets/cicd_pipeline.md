@@ -324,6 +324,11 @@ price-comparison-web have no `.github/workflows`.
     gold under the 14-day unseen rule coming back; Cettire search key still
     accepted; counts and Zyte cost in the email), then whether the runs after
     it settle back to the 11-25 levels. Then decide weekly or daily.
+    Applied 2026-12-15 (targeted, 0/1/0; `make schedule-status`: ENABLED, ends
+    2026-12-23 00:00 Dubai). Baseline, last run before the gap (2026-11-25,
+    flow 1h30): crawled / in gold / with images per site: Ounass 6,350 /
+    6,760 / 6,760; Level Shoes 4,351 / 4,844 / 4,844; Bloomingdale's 1,444 /
+    1,384 / 1,382; Cettire 15,664 / 16,616 / 16,616; Zyte $0.12.
   - Crawls-only test run measured 2026-11-13 (`b3453a08-…`): about 9 minutes
     from start to email.
   - Config lives in this repo's Terraform: a new

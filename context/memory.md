@@ -25,7 +25,7 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 ## Log (last 10 entry days, newest first)
 
 ## 2026-12-15 - Daily schedule restarted for a week after a 3-week gap
-- No run since 2026-11-25 (the 11-24 regroup didn't happen), so dev products were ~3 weeks stale. User: daily again this week to watch the first runs after the gap. `crawl_schedule_end_date` 2026-12-22T20:00Z: 7 runs, 12-16 to 12-22 at 02:00 Dubai. What to watch is in `tickets/cicd_pipeline.md` step 6.
+- No run since 2026-11-25 (the 11-24 regroup didn't happen), so dev products were ~3 weeks stale. User: daily again this week to watch the first runs after the gap. `crawl_schedule_end_date` 2026-12-22T20:00Z: 7 runs, 12-16 to 12-22 at 02:00 Dubai. What to watch and the 11-25 baseline counts are in `tickets/cicd_pipeline.md` step 6. Applied (targeted, 0/1/0); schedule ENABLED, ends 2026-12-23 00:00 Dubai.
 - Memory: 2026-11-15 moved to the workspace archive; its lasting Cettire fact (English-only registry rows) is in the summary.
 
 ## 2026-11-27 - Cettire: Zyte gets through with a mobile device (user test)
