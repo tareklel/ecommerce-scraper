@@ -329,6 +329,18 @@ price-comparison-web have no `.github/workflows`.
     flow 1h30): crawled / in gold / with images per site: Ounass 6,350 /
     6,760 / 6,760; Level Shoes 4,351 / 4,844 / 4,844; Bloomingdale's 1,444 /
     1,384 / 1,382; Cettire 15,664 / 16,616 / 16,616; Zyte $0.12.
+    **First run after the gap, 2026-12-16** (flow `f86b21b8`, 1h38, all 4
+    crawls success, cache refreshed): crawled / in gold: Ounass 6,846 / 6,801;
+    Level Shoes 4,331 / 4,334; Bloomingdale's 1,441 / 1,290; Cettire 15,038 /
+    15,038. Gold now about equals tonight's crawl: everything not seen tonight
+    was last seen 11-25 (21 days), so the 14-day rule dropped it. That is
+    the Level Shoes -11% flag (crawled was 4,351 on 11-25). Expect gold to
+    rise above crawled again over the week as products seen on other nights
+    add up. Ounass: G8 (gold 20.9 days old) and STALE (6,264 products)
+    warnings as expected; Phase 2 1,179 product pages (586 new, 593 known but
+    missing from listings), Zyte $0.92 / 1,317 requests, no 520s. Cettire: no
+    Zyte use, so the stored search key still works. Mapping gaps: 27 brand
+    spellings, 228 product drops (scraper-pipeline).
   - Crawls-only test run measured 2026-11-13 (`b3453a08-…`): about 9 minutes
     from start to email.
   - Config lives in this repo's Terraform: a new
