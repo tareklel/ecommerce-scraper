@@ -378,6 +378,23 @@ price-comparison-web have no `.github/workflows`.
   promoted together. Its step 1 moves `infra/`'s local `terraform.tfstate`
   (seen 2026-11-03) to S3, as step 1 did here.
 
+- [ ] **12. Prod crawl and the release flow (discussed 2026-12-16).** How a
+  change reaches prod in all three repos, and what's decided, is in the
+  workspace repo, `launch/release-flow.md` (`tareklel/price-comparison-workspace`).
+  Prod is an approved promotion of a build dev already ran; no prod branch.
+  **Open, decide before the first prod crawl:**
+  - A: two nightly crawls, one for dev and one for prod. Twice the Zyte cost and
+    retailer traffic (Cettire blocked Zyte after three heavy nights in November).
+  - B (recommended): one nightly crawl, and it feeds prod. The scheduled flow runs
+    an approved, pinned crawler build and writes `bronze/prod/`; dev gets a nightly
+    copy of that raw data; crawler changes are tested with small on-demand dev
+    crawls first. Crawler changes need an Approve click again (auto-deploy, chosen
+    2026-10-15, stays for dev), and the "flow runs only `latest`" rule in
+    `context/AGENTS.md` changes for prod.
+  Then: the prod crawl path (crawl, image download and image check writing
+  `bronze/prod/`, prod dbt, tests, prod export, run email) and the prod schedule
+  at the frequency decided after the 2026-12-16 to 12-22 runs (step 6).
+
 ---
 
 ## Objective

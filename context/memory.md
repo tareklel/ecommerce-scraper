@@ -24,6 +24,9 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 
 ## Log (last 10 entry days, newest first)
 
+## 2026-12-16 - Release flow recorded; prod crawl question open
+- `tickets/cicd_pipeline.md` step 12: prod is an approved promotion of a build dev ran (no prod branch). Open: prod gets its own crawl (A) or the one scheduled crawl feeds prod with a nightly copy to dev (B, recommended). Cross-repo flow: workspace `launch/release-flow.md`. Docs only.
+
 ## 2026-12-16 - First run after the gap: all crawls succeeded
 - Flow `f86b21b8` (1h38): all four sites success, cache refreshed. Gold now about equals the night's crawl (unseen since 11-25 dropped by the 14-day rule), which is the Level Shoes -11% flag. Ounass Phase 2 1,179 pages, Zyte $0.92; Cettire key still works. Details in `tickets/cicd_pipeline.md` step 6.
 - Memory: 2026-11-16 moved to the workspace archive; its lasting facts are in the summary.
