@@ -1,6 +1,6 @@
 # Memory
 
-## Summary (entries 2026-02-24 to 2026-11-16)
+## Summary (entries 2026-02-24 to 2026-11-17)
 
 Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace repo
 (`tareklel/price-comparison-workspace`), and this file's git history.
@@ -20,9 +20,13 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 - Cettire (researched and built from 2026-11-14; `tickets/cettire_crawl.md`, `notes/2026-11-14-cettire-research.md`): pages sit behind DataDome (direct requests 403). Listings come from `search.cettire.com` called directly with the page-config `x-api-key` (now kept in Parameter Store, `docs/cettire_search_key.md`), one call of up to 1,000 per brand group; it returns `title` and `title_ar`, SAR prices, stock, colour, size and 3-4 images, so AR and EN rows come from search. Product pages (Zyte plain HTML) add only the full gallery and English copy; stock and sizes are never taken from them. Allowlist: 64 brands Level Shoes carries, a name-matched first pass (a reviewed brand mapping is still needed). Refused product pages are given up at once (`access_no_defer`). Cost estimate $1-3 a month. An affiliate programme exists (Partnerize); no feed confirmed. Registry rows are English only, one per listing (user, 2026-11-15); the spider still writes EN and AR rows from each URL. Efficient mode (2026-11-16): known products skip the product page and keep the gallery from scraper-pipeline's `gold_cettire_pdp_known` export; new ones get a page, up to `CETTIRE_MAX_PRODUCT_PAGES` (2000) a run, only while `CETTIRE_FETCH_PRODUCT_PAGES` is on. Level Shoes gender, category and subcategory fall back to the listing URL when the page lacks them (2026-11-16).
 - Terraform state: both repos in this repo's versioned S3 state bucket (scraper-pipeline under its own key), S3 lock files (`use_lockfile`), Terraform 1.10+ required.
 - Secrets: one Secrets Manager secret `ecommerce-scraper/env` with Make helpers. Never put values in `.env` or Terraform.
+- When a dbt step fails, the run email adds a "dbt said:" block read from that dbt task's CloudWatch log (`lambda/crawl_flow_helper/handler.py`), with a CloudWatch link (2026-11-17).
 - Run plumbing (2026-11-13): EventBridge Scheduler starts the flow at 02:00 Asia/Dubai (`aws_scheduler_schedule.crawl_flow`, `make schedule-status|on|off`); a summary email goes to SNS `ecommerce-scraper-crawl-flow-runs` after every run (address only in gitignored `infra/terraform/local.auto.tfvars`); `make crawl-flow STOP_AFTER=crawls` for crawls-only tests; `make crawl-flow` refuses when the dbt image lacks the newest registry CSV (`scripts/check_crawl_registry.py`, `SKIP_REGISTRY_CHECK=1`); crawls that raise and write nothing fail as `crash` with `first_error` in the manifest.
 
 ## Log (last 10 entry days, newest first)
+
+## 2026-12-17 - Prod crawl design agreed (step 12)
+- `tickets/cicd_pipeline.md` step 12 rewritten: one nightly crawl with the approved crawler build feeds prod and is copied to dev, both pipelines side by side; an Approve click per crawler release (user); dev crawls are the same flow with a "dev" option, from `make crawl-flow` or a GitHub button. To-do list for building it. Overview and diagrams: workspace `launch/release-flow.md`. Docs only.
 
 ## 2026-12-16 - Release flow recorded; prod crawl question open
 - `tickets/cicd_pipeline.md` step 12: prod is an approved promotion of a build dev ran (no prod branch). Open: prod gets its own crawl (A) or the one scheduled crawl feeds prod with a nightly copy to dev (B, recommended). Cross-repo flow: workspace `launch/release-flow.md`. Docs only.
@@ -97,11 +101,3 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 - The next image step downloads the whole backlog (61,185 images); the step's timeout is 3 hours.
 - Found, not fixed yet: the crawl flow helper's `check_crawl` reads `bronze/.../manifests/.../data.json` as the manifest, but the verifier writes `{run_id, raw_json}` with the manifest as a JSON string inside `raw_json`. So every published crawl shows `success` (never `degraded`), with no degradations and no row count ("? crawled" in the email).
 - Fixed the same day: `check_crawl` unpacks `raw_json` before reading `run_status`, `degradations` and `artifacts.rows`; the test now uses the verifier's wrapped format. Helper Lambda deployed (code only); a live `check_crawl` on the 2026-11-17 Cettire run returned `rows: 15588`. None of the 35 manifests since 2026-11-10 was `degraded`, so no degraded run had been hidden.
-
-## 2026-11-17 - Run email says why a dbt step failed
-- The 2026-11-16 run email only said "FAILED at dbt test: exit code 1 (Essential container in task exited)". The real cause (`test_silver_product_image_download_status_gallery_contract`, 30,673 rows) was only in the dbt task's CloudWatch log.
-- `lambda/crawl_flow_helper/handler.py`: when a dbt-task step fails (`seed_registry`, `dbt_run`, `dbt_run_images`, `dbt_test`, `refresh_cache`), the summary reads that task's log stream (`/ecs/price-comparison-dbt-dev`, `dbt/dbt/<task id>`; task ID from the caught failure or `last_task`) and adds a "dbt said:" block: each error block after dbt's "Completed with ..." line (up to 10; warnings left out), the `Done. PASS=...` line, and a CloudWatch link. If dbt printed no errors (e.g. the dbt lock timed out), it shows the log's last 5 lines. A log read error becomes the line itself and never fails the summary.
-- Parser built against dbt 1.12's real output (`[ERROR]: in test X (path)` then `Got N results, ...`), checked against the 2026-11-16 log.
-- `infra/terraform/orchestration.tf`: `local.dbt_log_group`, `DBT_LOG_GROUP` env var, and a `ReadDbtTaskLog` statement (`logs:GetLogEvents` on that log group only).
-- Tests: 5 new in `tests/test_crawl_flow_helper.py`. `docs/cicd_architecture.md`: an edge-case row and a decision-log row.
-- Found while deploying: the per-site counts change (`01c4950`, its `GOLD_TABLE` env var and Glue grant) had been committed but never applied, so the 2026-11-16 email had no counts lines. Both applied 2026-11-17 in one targeted apply (helper Lambda + its policy); a live `summary` invoke with the 2026-11-16 failure showed the dbt error block and the counts.

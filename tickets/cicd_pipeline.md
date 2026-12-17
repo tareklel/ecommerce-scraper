@@ -378,22 +378,53 @@ price-comparison-web have no `.github/workflows`.
   promoted together. Its step 1 moves `infra/`'s local `terraform.tfstate`
   (seen 2026-11-03) to S3, as step 1 did here.
 
-- [ ] **12. Prod crawl and the release flow (discussed 2026-12-16).** How a
-  change reaches prod in all three repos, and what's decided, is in the
-  workspace repo, `launch/release-flow.md` (`tareklel/price-comparison-workspace`).
+- [ ] **12. Prod crawl and the release flow (design agreed with the user
+  2026-12-16 and 2026-12-17).** The overview for all three repos, with diagrams
+  of the three flows and a map of which "step N" lives in which ticket, is in the
+  workspace repo: `launch/release-flow.md` (`tareklel/price-comparison-workspace`).
   Prod is an approved promotion of a build dev already ran; no prod branch.
-  **Open, decide before the first prod crawl:**
-  - A: two nightly crawls, one for dev and one for prod. Twice the Zyte cost and
-    retailer traffic (Cettire blocked Zyte after three heavy nights in November).
-  - B (recommended): one nightly crawl, and it feeds prod. The scheduled flow runs
-    an approved, pinned crawler build and writes `bronze/prod/`; dev gets a nightly
-    copy of that raw data; crawler changes are tested with small on-demand dev
-    crawls first. Crawler changes need an Approve click again (auto-deploy, chosen
-    2026-10-15, stays for dev), and the "flow runs only `latest`" rule in
-    `context/AGENTS.md` changes for prod.
-  Then: the prod crawl path (crawl, image download and image check writing
-  `bronze/prod/`, prod dbt, tests, prod export, run email) and the prod schedule
-  at the frequency decided after the 2026-12-16 to 12-22 runs (step 6).
+  **Decided:**
+  - **One nightly crawl feeds prod and dev** (user's proposal, 2026-12-16). The
+    scheduled flow crawls once with the crawler build approved for prod and
+    writes `bronze/prod/`; that night's raw data, photo records and new photos are
+    copied to dev (one-way, prod to dev). Then the prod pipeline (pinned dbt build)
+    and the dev pipeline (`latest`) run side by side into their own tables, each
+    with its tests and export; one fails without stopping the other. One run email
+    covers both, with a dev vs prod comparison. Rejected: two nightly crawls (twice
+    the Zyte cost and retailer traffic; Cettire blocked Zyte after three heavy
+    nights in November).
+  - **An Approve click per crawler release** (2026-12-17). A crawler build reaches
+    the prod crawl only after the user taps Approve in GitHub. Auto-deploy
+    (2026-10-15) stays for dev. Rejected: automatic promotion after a passing dev
+    test crawl. The rule in `context/AGENTS.md` that the flow runs only `latest`
+    changes for prod when this is built: dev runs `latest`, prod runs the promoted
+    build; still never a hand-registered task.
+  - **Dev crawls** (2026-12-17): the same flow started with a "dev" option (latest
+    crawler build, a small sample or only dev-only registry rows, writes dev
+    only), from `make crawl-flow` or a "Run dev crawl" button in GitHub, so the
+    phone and cloud sessions can start one. Most crawler changes are tested with a
+    small one (5–10 minutes); risky ones (new retailer, site redesign) with one
+    full dev crawl before approval. Dev-only registry rows:
+    `../scraper-pipeline/ticket/registry-environment-mark.md` (later).
+  **To do** (after the pipeline's prod tables, prod dbt task and prod exports
+  exist, `../scraper-pipeline/ticket/migrate-validated-dev-to-prod.md`):
+  - [ ] Restructure Terraform: shared pieces once (images, GitHub sign-in, keys),
+        a dev and a prod copy of the per-environment pieces (flow, helper,
+        verifier, image tasks, schedule, run email). Today one `app_env` variable
+        (dev) drives everything and the flow fixes dev in places
+        (`orchestration.tf`); dev must come through unchanged in the plan.
+  - [ ] The one nightly flow: prod crawl, copy to dev, both pipelines, one email.
+  - [ ] Prod crawler build promoted with approval: extend
+        `promote-crawler-image.yml`; the user back as required reviewer on the
+        `production` environment.
+  - [ ] The flow's "dev" option and the "Run dev crawl" GitHub button.
+  - [ ] Before the first prod crawl: with empty prod data, Ounass treats every
+        product as new (about 6,000 product pages, about $5 Zyte) and its start-up
+        checks expect existing data; check whether a one-off first-run mode is
+        needed. Ounass's known-products and Cettire's known-products exports must
+        read prod gold for the prod crawl.
+  - [ ] First prod crawl started by hand, then the schedule moves to the prod flow
+        at the frequency decided after the 2026-12-16 to 12-22 runs (step 6).
 
 ---
 
