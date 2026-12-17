@@ -341,6 +341,12 @@ price-comparison-web have no `.github/workflows`.
     missing from listings), Zyte $0.92 / 1,317 requests, no 520s. Cettire: no
     Zyte use, so the stored search key still works. Mapping gaps: 27 brand
     spellings, 228 product drops (scraper-pipeline).
+    **Second run, 2026-12-17** (flow `f86b2309`, 1h28, all 4 crawls success,
+    cache refreshed, no count flags): crawled / in gold: Ounass 6,397 / 6,913;
+    Level Shoes 4,375 / 4,414; Bloomingdale's 1,446 / 1,318; Cettire 15,092 /
+    15,236. Gold is rising above crawled again, as expected. Ounass back to
+    steady state: Zyte $0.26 / 376 requests, no 520s. Cettire: no Zyte use, key
+    still fine. Mapping gaps: 27 spellings, 238 product drops.
   - Crawls-only test run measured 2026-11-13 (`b3453a08-…`): about 9 minutes
     from start to email.
   - Config lives in this repo's Terraform: a new
