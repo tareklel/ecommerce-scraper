@@ -27,6 +27,7 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 
 ## 2026-12-17 - Prod crawl design agreed (step 12)
 - `tickets/cicd_pipeline.md` step 12 rewritten: one nightly crawl with the approved crawler build feeds prod and is copied to dev, both pipelines side by side; an Approve click per crawler release (user); dev crawls are the same flow with a "dev" option, from `make crawl-flow` or a GitHub button. To-do list for building it. Overview and diagrams: workspace `launch/release-flow.md`. Docs only.
+- Same day: dropped the pointer to a step-number map in step 12 (the user had it removed from the workspace ticket; the workspace `AGENTS.md` now asks for links instead of bare step numbers).
 
 ## 2026-12-16 - Release flow recorded; prod crawl question open
 - `tickets/cicd_pipeline.md` step 12: prod is an approved promotion of a build dev ran (no prod branch). Open: prod gets its own crawl (A) or the one scheduled crawl feeds prod with a nightly copy to dev (B, recommended). Cross-repo flow: workspace `launch/release-flow.md`. Docs only.

@@ -380,8 +380,7 @@ price-comparison-web have no `.github/workflows`.
 
 - [ ] **12. Prod crawl and the release flow (design agreed with the user
   2026-12-16 and 2026-12-17).** The overview for all three repos, with diagrams
-  of the three flows and a map of which "step N" lives in which ticket, is in the
-  workspace repo: `launch/release-flow.md` (`tareklel/price-comparison-workspace`).
+  of the three flows, is in the workspace repo: `launch/release-flow.md` (`tareklel/price-comparison-workspace`).
   Prod is an approved promotion of a build dev already ran; no prod branch.
   **Decided:**
   - **One nightly crawl feeds prod and dev** (user's proposal, 2026-12-16). The
