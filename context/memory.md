@@ -1,6 +1,6 @@
 # Memory
 
-## Summary (entries 2026-02-24 to 2026-11-17)
+## Summary (entries 2026-02-24 to 2026-11-18)
 
 Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace repo
 (`tareklel/price-comparison-workspace`), and this file's git history.
@@ -21,9 +21,14 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 - Terraform state: both repos in this repo's versioned S3 state bucket (scraper-pipeline under its own key), S3 lock files (`use_lockfile`), Terraform 1.10+ required.
 - Secrets: one Secrets Manager secret `ecommerce-scraper/env` with Make helpers. Never put values in `.env` or Terraform.
 - When a dbt step fails, the run email adds a "dbt said:" block read from that dbt task's CloudWatch log (`lambda/crawl_flow_helper/handler.py`), with a CloudWatch link (2026-11-17).
+- Bloomingdale's listings page through the site's Commerce API (anonymous guest login, `product-search` 48 per call) since its storefront rebuild removed "show more" (2026-11-18, `tickets/done/bloomingdales_crawl.md`).
+- Every site in the crawl flow helper's `SITES` must be accepted by the image downloader's `normalize_site` (a test guards it): Cettire was missing until 2026-11-18, so its photos were skipped. The helper unpacks the verifier's `{run_id, raw_json}` manifest before reading the run status.
 - Run plumbing (2026-11-13): EventBridge Scheduler starts the flow at 02:00 Asia/Dubai (`aws_scheduler_schedule.crawl_flow`, `make schedule-status|on|off`); a summary email goes to SNS `ecommerce-scraper-crawl-flow-runs` after every run (address only in gitignored `infra/terraform/local.auto.tfvars`); `make crawl-flow STOP_AFTER=crawls` for crawls-only tests; `make crawl-flow` refuses when the dbt image lacks the newest registry CSV (`scripts/check_crawl_registry.py`, `SKIP_REGISTRY_CHECK=1`); crawls that raise and write nothing fail as `crash` with `first_error` in the manifest.
 
 ## Log (last 10 entry days, newest first)
+
+## 2026-12-22 - Prod crawl step: backfilled prod, no empty first run
+- `tickets/cicd_pipeline.md` prod crawl step: the "empty prod data" to-do is now "confirm Ounass's start-up checks pass on the backfilled prod data" (one-time approved copy of dev's last 14 days, photos included; scraper-pipeline migration ticket). The "Run dev crawl" button moves after launch. Docs only.
 
 ## 2026-12-17 - Prod crawl design agreed (step 12)
 - `tickets/cicd_pipeline.md` step 12 rewritten: one nightly crawl with the approved crawler build feeds prod and is copied to dev, both pipelines side by side; an Approve click per crawler release (user); dev crawls are the same flow with a "dev" option, from `make crawl-flow` or a GitHub button. To-do list for building it. Overview and diagrams: workspace `launch/release-flow.md`. Docs only.
@@ -84,22 +89,3 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 ## 2026-11-19 - Cettire images: the image task ran a July image; flow now runs only `latest`
 - The 11-19 run still had Cettire 15,944 in gold, 0 with images: the image task family had a revision 3 registered by hand on 2026-07-30 with `ecommerce-scraper:schema-v2-dev-20260730`, and the flow (family name, no revision) ran it every night, so `ba26ece` never ran. Terraform showed no changes (its revision 2 is on `latest`). Revision 3 deregistered (user-approved); an images-only run picked up the 30,458 Cettire images on revision 2 / `latest`.
 - Guard (`tickets/run_latest_image_only.md`): state machine names exact Terraform task revisions; helper `start` refuses unless each is ACTIVE and on `:latest` (`FLOW_TASK_DEFINITIONS`, IAM `ecs:DescribeTaskDefinition`); refusals now emailed (`NotifyRefused`). Rule added to `context/AGENTS.md`; `docs/cicd_architecture.md` updated. 653 tests pass. Applied 2026-11-19 (user-approved, 0/3/0); live `start` invoke passed.
-
-## 2026-11-18 - Launch report moved to the workspace repo
-- `notes/2026-11-13-state-of-price-comparison.md` now lives in `tareklel/price-comparison-workspace` as `launch/2026-11-13-state-of-price-comparison.md`, next to the live tracker `launch/LAUNCH.md`; a pointer stays here so ticket references still resolve.
-
-## 2026-11-18 - Memory compacted
-- Summary of entries up to 2026-11-03 plus the last 10 entry days; older entries moved word for word to the workspace repo's `archive/ecommerce-scraper/memory-archive.md`. `context/AGENTS.md`: entries of 1–3 lines, and the 10-entry-day roll-over rule.
-
-## 2026-11-18 - Bloomingdale's listings page through the Commerce API again
-- The storefront rebuild (PWA Kit) removed the "show more" / `Search-UpdateGrid` paging; the old cgid regex picked a promo block's ID and each listing gave only its first ~28 products (English shoulder bags: 27 of 457), which is why scraper-pipeline's 14-day unseen rule left 64 Bloomingdale's products in gold.
-- Spider now: page settings (`commerceAPI.parameters`) + listing cgid (`refine_1=cgid%3D...`) -> anonymous guest login (PKCE authorize 303 -> token, via `/mobify/proxy/api`; user-approved probe) -> `product-search` 48 per call until `total` -> product pages built as `<brand>-<English name>-<productId>.html` (matched the site's links 25/25 in both languages). First batch still crawled from the page; any failure is a run degradation. New generic hook: a spider's `run_degradations` reach the manifest. Dead UpdateGrid rules removed.
-- Local crawl `--limit 2`: 99 rows (was 27 for the whole listing), quality pass. Tests: 646 pass. Ticket `tickets/done/bloomingdales_crawl.md` has a dated update.
-
-## 2026-11-18 - Cettire images: the downloader rejected the site
-- The 2026-11-17 run email showed Cettire 15,832 rows in gold, 0 with images. `ecommercecrawl/image_downloader.py` `SITE_ALIASES` had no `cettire`, so `normalize_site` raised and every Cettire job was logged `skipped_invalid` / `invalid_job_input` (61,185 since 2026-11-15). Those log rows carry no site, key or URL, so they never match the pending-images query and the same jobs came back every run.
-- Added `cettire` to `SITE_ALIASES` and a Cettire branch in `get_site_headers` (plain user-agent, `https://www.cettire.com/` referer). The CDN (`d3vfig6e0r0snz.cloudfront.net`) served a direct download (200, JPEG), checked through `download_one_job` locally.
-- Tests: `normalize_site("cettire")`, the Cettire headers, and a guard that every site in the crawl flow helper's `SITES` is accepted by `normalize_site`.
-- The next image step downloads the whole backlog (61,185 images); the step's timeout is 3 hours.
-- Found, not fixed yet: the crawl flow helper's `check_crawl` reads `bronze/.../manifests/.../data.json` as the manifest, but the verifier writes `{run_id, raw_json}` with the manifest as a JSON string inside `raw_json`. So every published crawl shows `success` (never `degraded`), with no degradations and no row count ("? crawled" in the email).
-- Fixed the same day: `check_crawl` unpacks `raw_json` before reading `run_status`, `degradations` and `artifacts.rows`; the test now uses the verifier's wrapped format. Helper Lambda deployed (code only); a live `check_crawl` on the 2026-11-17 Cettire run returned `rows: 15588`. None of the 35 manifests since 2026-11-10 was `degraded`, so no degraded run had been hidden.

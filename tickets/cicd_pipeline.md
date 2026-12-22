@@ -422,12 +422,15 @@ price-comparison-web have no `.github/workflows`.
   - [ ] Prod crawler build promoted with approval: extend
         `promote-crawler-image.yml`; the user back as required reviewer on the
         `production` environment.
-  - [ ] The flow's "dev" option and the "Run dev crawl" GitHub button.
-  - [ ] Before the first prod crawl: with empty prod data, Ounass treats every
-        product as new (about 6,000 product pages, about $5 Zyte) and its start-up
-        checks expect existing data; check whether a one-off first-run mode is
-        needed. Ounass's known-products and Cettire's known-products exports must
-        read prod gold for the prod crawl.
+  - [ ] The flow's "dev" option, started by `make crawl-flow`. The "Run dev
+        crawl" GitHub button comes after launch (workspace `launch/release-flow.md`).
+  - [ ] Before the first prod crawl: confirm Ounass's start-up checks pass on
+        the backfilled prod data. Prod is not empty: a one-time, approved copy of
+        dev's last 14 days (from the 2026-12-16 run, photos included) fills it
+        first (user, 2026-12-17, confirmed 2026-12-22;
+        `../scraper-pipeline/ticket/migrate-validated-dev-to-prod.md`), so Ounass
+        knows its products and doesn't fetch every product page. Ounass's and
+        Cettire's known-products exports must read prod gold for the prod crawl.
   - [ ] First prod crawl started by hand, then the schedule moves to the prod flow
         at the frequency decided after the 2026-12-16 to 12-22 runs (step 6).
 
