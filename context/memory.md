@@ -1,6 +1,6 @@
 # Memory
 
-## Summary (entries 2026-02-24 to 2026-11-18)
+## Summary (entries 2026-02-24 to 2026-11-19)
 
 Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace repo
 (`tareklel/price-comparison-workspace`), and this file's git history.
@@ -24,8 +24,15 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 - Bloomingdale's listings page through the site's Commerce API (anonymous guest login, `product-search` 48 per call) since its storefront rebuild removed "show more" (2026-11-18, `tickets/done/bloomingdales_crawl.md`).
 - Every site in the crawl flow helper's `SITES` must be accepted by the image downloader's `normalize_site` (a test guards it): Cettire was missing until 2026-11-18, so its photos were skipped. The helper unpacks the verifier's `{run_id, raw_json}` manifest before reading the run status.
 - Run plumbing (2026-11-13): EventBridge Scheduler starts the flow at 02:00 Asia/Dubai (`aws_scheduler_schedule.crawl_flow`, `make schedule-status|on|off`); a summary email goes to SNS `ecommerce-scraper-crawl-flow-runs` after every run (address only in gitignored `infra/terraform/local.auto.tfvars`); `make crawl-flow STOP_AFTER=crawls` for crawls-only tests; `make crawl-flow` refuses when the dbt image lacks the newest registry CSV (`scripts/check_crawl_registry.py`, `SKIP_REGISTRY_CHECK=1`); crawls that raise and write nothing fail as `crash` with `first_error` in the manifest.
+- Run email (2026-11-19, `lambda/crawl_flow_helper/handler.py`): "Counts to check" flags a site whose crawled rows, gold rows or rows with images fell >10% since the previous full run, or whose Zyte cost more than doubled and passed $1 (warning only); full-run counts are saved to `bronze/dev/crawl-flow/run-counts/`. Zyte cost is the real figure from Zyte's Stats API (key in Parameter Store `/ecommerce-scraper/zyte-stats/`). No estimated costs in the email (user rule).
+- The crawl flow names exact Terraform task revisions and its `start` check refuses unless each is ACTIVE and on `:latest` (2026-11-19, `tickets/run_latest_image_only.md`), after a hand-registered task ran a July image for months.
+- Affiliate and terms research waits until after launch (user, 2026-11-19, `tickets/affiliate_and_legal_check.md`); only our own legal pages come before launch.
 
 ## Log (last 10 entry days, newest first)
+
+## 2026-12-28 - Level Shoes: API moved to api.levelshoes.com
+- Level Shoes runs failed as `crash` (`AttributeError` at `level_rules.py:13`) every night from the 12-17 run to the 12-21 run: the old API host `api.levelshoes.digital` now answers 403 `{"require-force-update":true}` to everyone, and the spider broke on the empty reply. The website now calls `api.levelshoes.com` (same paths, same headers, same item fields; checked live). `API_BASE_URL` in `ecommercecrawl/constants/level_constants.py` switched (user: address change only, no refusal handling). 689 tests pass.
+- Memory: 2026-11-19 moved to the workspace archive; its lasting facts are in the summary.
 
 ## 2026-12-22 - Prod crawl step: backfilled prod, no empty first run
 - `tickets/cicd_pipeline.md` prod crawl step: the "empty prod data" to-do is now "confirm Ounass's start-up checks pass on the backfilled prod data" (one-time approved copy of dev's last 14 days, photos included; scraper-pipeline migration ticket). The "Run dev crawl" button moves after launch. Docs only.
@@ -78,14 +85,3 @@ Full entries: `archive/ecommerce-scraper/memory-archive.md` in the workspace rep
 - Then Zyte refused every Cettire page (listing plain + browser fallback `e2e9dae`, a product page, TR geolocation). First key loaded by hand from the 11-14 probe pages (user-approved, fingerprint `51200e93`); still accepted: dev test run read it from Parameter Store, no Zyte, 38 rows, quality pass. Next proposed: renew from saved product addresses, fingerprint log.
 - Built: renewal tries up to 10 product addresses saved by the last run (`s3://<bucket>/resources/cettire/key-pages.json`, no new IAM: bucket write already allowed) before the listing pages, plain then browser; key logged by fingerprint only. 681 tests pass.
 - Documented in `docs/cettire_search_key.md` (user: "i dont want to guess it next time"); `context/AGENTS.md` now requires that doc to change with the behaviour.
-
-## 2026-11-19 - Affiliate and legal check deferred until after launch
-- User decision: no affiliate or terms research before launch ("do things first, ask forgiveness later"); launch, get traffic, then ask affiliate networks for feeds, competitors first, then crawled retailers. Only our own legal pages stay before launch (website ticket `about_and_legal_pages.md`, suggested contents listed). `tickets/affiliate_and_legal_check.md` rescoped.
-
-## 2026-11-19 - Run email: counts to check day on day, Zyte's real cost
-- `lambda/crawl_flow_helper/handler.py` summary: "Counts to check" at the top (per site, crawled rows / in gold / with images fell >10% since the previous full run, or Zyte cost more than doubled and >$1; warning only); each full run's counts saved to `bronze/dev/crawl-flow/run-counts/` (`--limit` and crawls-only runs neither compared nor saved). Zyte section: real cost, requests and 520s per site from Zyte's Stats API, key in Parameter Store `/ecommerce-scraper/zyte-stats/` (user choice over Secrets Manager); any failure is one "not available" line, never a failed email.
-- Rule: no estimated costs in the email (user: "i dont want estimates"). "Site says" totals deferred. Deployed and checked live (Cettire $0.26 / 2,492 requests, Ounass $0.14 / 314 over the 11-19 run); fix: Zyte sends numbers as decimal strings. Ticket `tickets/run_count_reconciliation.md`; doc `docs/cicd_architecture.md`; 15 new tests.
-
-## 2026-11-19 - Cettire images: the image task ran a July image; flow now runs only `latest`
-- The 11-19 run still had Cettire 15,944 in gold, 0 with images: the image task family had a revision 3 registered by hand on 2026-07-30 with `ecommerce-scraper:schema-v2-dev-20260730`, and the flow (family name, no revision) ran it every night, so `ba26ece` never ran. Terraform showed no changes (its revision 2 is on `latest`). Revision 3 deregistered (user-approved); an images-only run picked up the 30,458 Cettire images on revision 2 / `latest`.
-- Guard (`tickets/run_latest_image_only.md`): state machine names exact Terraform task revisions; helper `start` refuses unless each is ACTIVE and on `:latest` (`FLOW_TASK_DEFINITIONS`, IAM `ecs:DescribeTaskDefinition`); refusals now emailed (`NotifyRefused`). Rule added to `context/AGENTS.md`; `docs/cicd_architecture.md` updated. 653 tests pass. Applied 2026-11-19 (user-approved, 0/3/0); live `start` invoke passed.

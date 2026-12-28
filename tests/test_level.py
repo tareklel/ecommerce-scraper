@@ -34,7 +34,7 @@ def test_fetch_plp_via_api_returns_payload(monkeypatch):
     captured = {}
 
     class FakeResponse:
-        url = "https://api.levelshoes.digital/catalog"
+        url = "https://api.levelshoes.com/catalog"
         content = b"{}"
 
         def json(self):

@@ -18,6 +18,6 @@ MUSETIER = "-1"
 API_COUNT = "48"
 GROUPID = "1000"
 
-API_BASE_URL = "https://api.levelshoes.digital/catalog"
+API_BASE_URL = "https://api.levelshoes.com/catalog"
 API_ENDPOINT = "products/urlPath/v1"
 API_ENDPOINT_PDP = "products/moreFromBrand/v1"
