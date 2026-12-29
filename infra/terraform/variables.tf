@@ -174,9 +174,9 @@ variable "crawl_alert_email" {
 }
 
 variable "crawl_schedule_expression" {
-  description = "When the crawl flow runs (EventBridge Scheduler). Daily for the first 7 days, then about weekly (tickets/cicd_pipeline.md step 6)."
+  description = "When the crawl flow runs (EventBridge Scheduler). Weekly, Mondays 02:00 Dubai, since 2026-12-29 (user, after the daily trials; tickets/cicd_pipeline.md step 6)."
   type        = string
-  default     = "cron(0 2 * * ? *)"
+  default     = "cron(0 2 ? * MON *)"
 }
 
 variable "crawl_schedule_timezone" {
@@ -188,5 +188,5 @@ variable "crawl_schedule_timezone" {
 variable "crawl_schedule_end_date" {
   description = "UTC time after which the schedule stops starting runs (RFC 3339), so a daily schedule can't run on unwatched. Empty = no end."
   type        = string
-  default     = "2026-12-22T20:00:00Z" # midnight Dubai after the 2026-12-22 run. First trial: 12 daily runs 2026-11-14 to 2026-11-25, then no runs until 2026-12-15. Restarted daily for a week, 2026-12-16 to 2026-12-22, to watch the first runs after a 3-week gap (user, 2026-12-15)
+  default     = "" # weekly needs no end (user, 2026-12-28). History: daily 2026-11-14 to 11-25 and 2026-12-16 to 12-22, each with an end date so it couldn't run on unwatched
 }

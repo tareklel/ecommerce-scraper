@@ -17,7 +17,8 @@ VS Code's preview needs a Mermaid extension.
 ## What happens on each run
 
 Step Functions decides the order; ECS and Lambda do the work. A failed crawl
-doesn't stop the other sites. Frequency: daily for 7 days, then about weekly.
+doesn't stop the other sites. Frequency: weekly, Mondays 02:00 Dubai (since
+2026-12-29, after two daily trials).
 Design agreed and built 2026-11-10 (step 3; details and decisions in
 `tickets/cicd_pipeline.md`; code in `infra/terraform/orchestration.tf` and
 `lambda/crawl_flow_helper/`). First runs 2026-11-10. Start it with
@@ -39,7 +40,7 @@ push, wait for the dbt image build, `make crawl-flow`.
 
 ```mermaid
 flowchart TD
-  sched["EventBridge Scheduler<br/>02:00 Dubai daily for 7 days, then weekly"]
+  sched["EventBridge Scheduler<br/>Mondays 02:00 Dubai, weekly"]
   manual["make crawl-flow<br/>start by hand, any time"]
   sched -->|"start_at: crawl"| s1
   manual -->|"start_at: crawl or images"| s1
@@ -323,7 +324,7 @@ lives in AWS alone, so pausing doesn't need a commit.
 | Setting | Name | Location | Change with |
 |---|---|---|---|
 | Run frequency | `crawl_schedule_expression` | `infra/terraform/variables.tf` | Terraform |
-| Automatic stop after 7 days | `crawl_schedule_end_date` | `infra/terraform/variables.tf` | Terraform |
+| Automatic stop (empty = none; used for the daily trials) | `crawl_schedule_end_date` | `infra/terraform/variables.tf` | Terraform |
 | On or off | schedule `state` | AWS; Terraform ignores it | `make schedule-on` / `make schedule-off` |
 | Timezone | `crawl_schedule_timezone` (`Asia/Dubai`) | `infra/terraform/variables.tf` | Terraform |
 | Target and its role | the schedule resource | `infra/terraform/orchestration.tf` | Terraform |
@@ -365,3 +366,4 @@ lives in AWS alone, so pausing doesn't need a commit.
 | 2026-11-13 | Step 6 built: schedule 02:00 Dubai daily, 2026-11-14 to 2026-11-20 (end date), scheduler role (`states:StartExecution` on the flow only), `make schedule-on/off/status`. Scheduled runs skip the `make crawl-flow` registry check | — |
 | 2026-11-20 | Cettire search key saved in Parameter Store and renewed by the spider when rejected (the 11-20 run failed on 12 Zyte 520s reading it); crawler task role may read/write that one parameter | — |
 | 2026-11-23 | Crawler task sets `CETTIRE_FETCH_PRODUCT_PAGES` from the Terraform variable `cettire_fetch_product_pages`, now `"false"`: Cettire listings run, product pages off (Zyte refused on every page since 11-20). Switch back: variable `"true"` and a targeted apply of the crawler task and the flow (`tickets/cettire_crawl.md`) | — |
+| 2026-12-29 | Schedule weekly: `cron(0 2 ? * MON *)` Asia/Dubai, end date cleared (user, 2026-12-28); first scheduled run 2027-01-04 | — |

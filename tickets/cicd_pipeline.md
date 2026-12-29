@@ -23,7 +23,8 @@ it whenever a step changes what's there.
   EventBridge schedule (step 6).
 - **Run daily for 7 days, then switch to about weekly** while the site is
   unfinished (user, 2026-11-03). Thresholds are already set for weekly: G8 warn
-  age 8 days, stale-crawl warning 14 days.
+  age 8 days, stale-crawl warning 14 days. **Weekly since 2026-12-29**
+  (Mondays 02:00 Dubai, no end date; user, 2026-12-28), see step 6.
 - **What gets crawled comes from `../scraper-pipeline/canonical_seeds/crawl_plp_registry.csv`**
   (`is_active` per listing): version-controlled, reviewed and tested, no
   second list. Sites to run = sites with active rows. A CSV edit takes effect
@@ -288,7 +289,8 @@ price-comparison-web have no `.github/workflows`.
     after the crawls and their checks, then sends the summary. For testing
     crawler changes in about 5–10 minutes; a full short run takes about 20,
     mostly dbt and task start-ups.
-- [ ] **6. Add the schedule: daily for 7 days, then weekly.**
+- [x] **6. Add the schedule: daily for 7 days, then weekly.** Weekly since
+  2026-12-29 (entry at the end of the history below).
   - **Built 2026-11-13 (user-approved, incl. IAM):** `aws_scheduler_schedule.crawl_flow`
     (`ecommerce-scraper-crawl-flow-dev`) starts the flow with
     `{"start_at": "crawl"}` at 02:00 `Asia/Dubai` daily; `end_date`
@@ -347,6 +349,25 @@ price-comparison-web have no `.github/workflows`.
     15,236. Gold is rising above crawled again, as expected. Ounass back to
     steady state: Zyte $0.26 / 376 requests, no 520s. Cettire: no Zyte use, key
     still fine. Mapping gaps: 27 spellings, 238 product drops.
+    **12-18 to 12-22:** Level Shoes crashed every night (its API moved to
+    `api.levelshoes.com`, fixed 2026-12-28 in `1185ca2`). The run emails said
+    SUCCEEDED 3/4 with "Counts to check: none", because a crawl with no row
+    count isn't compared, so the crash was easy to miss.
+    **Run by hand 2026-12-28** (flow `1a0d1425`, 1h32, user): Level Shoes back
+    (4,338 crawled / 4,598 in gold); Ounass 6,495 / 7,159, Zyte $0.43;
+    Cettire 15,170 / 16,788; Bloomingdale's degraded, 1,007 / 1,403 (English
+    shoulder-bag listing skipped after its first batch: guest login token sent
+    14 minutes late and refused, fixed 2026-12-29, see
+    `tickets/done/bloomingdales_crawl.md`).
+    **Weekly from 2026-12-28 (user):** `cron(0 2 ? * MON *)` Asia/Dubai,
+    `crawl_schedule_end_date` cleared (about $1 a run, so no need to stop it
+    unwatched). First scheduled run 2027-01-04. Applied 2026-12-29 (targeted,
+    0/1/0; `make schedule-status`: ENABLED, ends never). Sold-out cutoff
+    checked first: Ounass's product page list drops a product sold out 3+
+    days, so weekly drops it after one sold-out sighting; if it shows on a
+    listing again it's crawled as new and gold gets its stock back. Cost: a
+    few extra product pages after restocks, no lost data. Accepted. The prod
+    nightly flow (step 12) replaces this schedule.
   - Crawls-only test run measured 2026-11-13 (`b3453a08-…`): about 9 minutes
     from start to email.
   - Config lives in this repo's Terraform: a new
