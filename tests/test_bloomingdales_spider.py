@@ -66,6 +66,18 @@ def test_listing_logs_in_as_guest_and_searches_the_listing():
     assert params["locale"] == ["en-SA"] and params["currency"] == ["SAR"] and params["offset"] == ["0"]
 
 
+def test_login_token_and_search_requests_go_ahead_of_product_pages():
+    # The guest code expires within minutes; on 2026-12-28 a token request
+    # queued behind product pages went out 14 minutes late and got a 401.
+    spider = BloomingdalesSpider()
+    authorize, token_request, search = _to_search(spider)
+    results = list(spider.parse_search(_json(search, {"total": 60, "hits": _hits(0, 48)})))
+    [following] = _by_callback(results, "parse_search")
+    product_pages = _by_callback(results, "parse_pdp")
+    for request in (authorize, token_request, search, following):
+        assert request.priority > max(p.priority for p in product_pages)
+
+
 def test_search_pages_until_the_total_and_requests_every_product_page():
     spider = BloomingdalesSpider()
     _, _, search = _to_search(spider)

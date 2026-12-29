@@ -45,7 +45,9 @@ class BloomingdalesSpider(MasterCrawl, scrapy.Spider):
         the site's product search (Commerce API, through its own proxy) after
         the anonymous guest login every visitor's browser does. The first batch
         is requested here too, so a failed search still crawls it; the
-        dupefilter drops it again when the search lists it.
+        dupefilter drops it again when the search lists it. The login, token
+        and search requests go ahead of queued product pages
+        (constants.LISTING_API_PRIORITY), since the guest code expires fast.
         """
         for url in rules.get_pdp_urls(response):
             yield scrapy.Request(url, callback=self.parse_pdp)
@@ -68,7 +70,7 @@ class BloomingdalesSpider(MasterCrawl, scrapy.Spider):
         path = constants.GUEST_AUTHORIZE_PATH.format(org=api['organization_id'])
         yield scrapy.Request(
             f"{listing['base']}{path}?{query}", callback=self.parse_guest_code, errback=self.listing_failed,
-            dont_filter=True,
+            dont_filter=True, priority=constants.LISTING_API_PRIORITY,
             meta={'listing': listing, 'verifier': verifier, 'redirect_uri': redirect_uri,
                   'dont_redirect': True, 'handle_httpstatus_list': [301, 302, 303, 307]},
         )
@@ -88,7 +90,7 @@ class BloomingdalesSpider(MasterCrawl, scrapy.Spider):
                 'redirect_uri': response.meta['redirect_uri'], 'channel_id': listing['site_id'],
             },
             callback=self.parse_guest_token, errback=self.listing_failed, dont_filter=True,
-            meta={'listing': listing},
+            priority=constants.LISTING_API_PRIORITY, meta={'listing': listing},
         )
 
     def parse_guest_token(self, response):
@@ -115,6 +117,7 @@ class BloomingdalesSpider(MasterCrawl, scrapy.Spider):
         return scrapy.Request(
             f"{listing['base']}{path}?{query}", callback=self.parse_search, errback=self.listing_failed,
             headers={'Authorization': f"Bearer {listing['token']}"}, dont_filter=True,
+            priority=constants.LISTING_API_PRIORITY,
             meta={'listing': listing, 'offset': offset, 'page': page},
         )
 

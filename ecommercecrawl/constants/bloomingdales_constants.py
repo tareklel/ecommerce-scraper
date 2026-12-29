@@ -13,6 +13,11 @@ SEARCH_PAGE_SIZE = 48
 GUEST_AUTHORIZE_PATH = '/shopper/auth/v1/organizations/{org}/oauth2/authorize'
 GUEST_TOKEN_PATH = '/shopper/auth/v1/organizations/{org}/oauth2/token'
 PRODUCT_SEARCH_PATH = '/search/shopper-search/v1/organizations/{org}/product-search'
+# Scrapy priority of the guest login, token and search requests (product pages
+# are 0). The guest code expires within minutes: on 2026-12-28 a token request
+# queued behind hundreds of product pages went out 14 minutes after its code
+# and got a 401, so a whole listing was skipped. Higher priority sends it next.
+LISTING_API_PRIORITY = 10
 
 CURRENCY_BY_COUNTRY = {
     'SA': 'SAR',

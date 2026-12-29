@@ -15,6 +15,18 @@
 > listing whose settings, login or search fail crawls its first batch and
 > records a degradation. The UpdateGrid notes below are history.
 
+> **Update 2026-12-29: login requests go first.** On the 2026-12-28 dev run
+> (flow `1a0d1425`) the English shoulder-bag listing was skipped after its
+> first batch (1,007 rows instead of 1,432, run degraded): its guest code came
+> at 12:58:44 UTC, but the token request waited behind hundreds of queued
+> product pages (2 requests at a time, newest first) and went out at 13:13:06.
+> The code had expired, so the token call got a 401. The other three listings
+> got their tokens within 3–6 seconds. The guest login, token and search
+> requests now have Scrapy priority `LISTING_API_PRIORITY` (10; product pages
+> 0) in `bloomingdales_constants.py`, so they're sent next. No retry after a
+> 401: the cause was the wait, not the site. Test:
+> `test_login_token_and_search_requests_go_ahead_of_product_pages`.
+
 **Site**: https://bloomingdales.sa (AR) / https://en.bloomingdales.sa (EN)  
 **Country**: SA  
 **Currency**: SAR  
